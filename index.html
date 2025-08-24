@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Discord Message Builder — Hari - Deverlopment</title>
+  <style>
+    :root{--bg:#0f1724;--card:#111827;--muted:#94a3b8;--accent:#5865F2;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef8;background:linear-gradient(180deg,#061024 0%, #071223 100%)}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    h1{font-size:20px;margin:0 0 12px;color:white}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+    .card{background:var(--card);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    .toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+    button.tool{background:var(--glass);border:1px solid rgba(255,255,255,0.02);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+    button.tool:hover{color:white;transform:translateY(-1px)}
+    textarea#editor{width:100%;height:260px;background:#061226;border-radius:8px;padding:12px;color:#dff;resize:vertical;border:1px solid rgba(255,255,255,0.03);font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace}
+    .footer{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .emoji-panel{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px;max-height:160px;overflow:auto;padding:6px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+    .emoji{cursor:pointer;padding:6px;border-radius:6px;text-align:center;font-size:20px}
+    .preview{height:420px;overflow:auto;padding:12px;background:#061226;border-radius:8px;border:1px solid rgba(255,255,255,0.02);color:#dff;white-space:pre-wrap}
+    .controls{display:flex;gap:8px}
+    .btn{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .small{padding:6px 8px;font-size:13px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=text]{background:#051424;border:1px solid rgba(255,255,255,0.02);padding:8px;border-radius:8px;color:#e6eef8}
+    .copy-ok{color:#9ae6b4;font-weight:600}
+    .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>|Discord Message Builder | escreva e formate mensagens bonitas | Hari - Deverlopment|</h1>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="toolbar" role="toolbar">
+            <button class="tool" data-action="bold"><b>B</b></button>
+            <button class="tool" data-action="italic"><i>I</i></button>
+            <button class="tool" data-action="underline"><u>U</u></button>
+            <button class="tool" data-action="strike">S</button>
+            <button class="tool" data-action="code-inline">`code`</button>
+            <button class="tool" data-action="code-block">```code```</button>
+            <button class="tool" data-action="diff">```diff```</button>
+            <button class="tool" data-action="fix">```fix```</button>
+            <button class="tool" data-action="yaml">```yaml```</button>
+            <button class="tool" data-action="json">```json```</button>
+            <button class="tool" data-action="ini">```ini```</button>
+            <button class="tool" data-action="css">```css```</button>
+            <button class="tool" data-action="md">```md```</button>
+            <button class="tool" data-action="quote">quote</button>
+            <button class="tool" data-action="ul">• Lista</button>
+            <button class="tool" data-action="ol">1. Lista</button>
+            <button class="tool" data-action="spoiler">||spoiler||</button>
+            <button class="tool" data-action="mention">@usuário</button>
+          </div>
+
+          <textarea id="editor" placeholder="Escreva sua mensagem aqui... (suporta markdown do Discord)"></textarea>
+
+          <div class="footer">
+            <div style="flex:1">
+              <label>Emotes rápidos</label>
+              <div class="emoji-panel" id="emojiPanel"></div>
+              <div class="hint">Clique para inserir emoji. Para emote custom: digite nome e clique "Inserir emote" (resultado: &lt;:nome:id&gt;)</div>
+            </div>
+            <div style="width:220px">
+              <label>Emote custom (opcional)</label>
+              <div style="display:flex;gap:6px;margin-top:6px">
+                <input id="emoteName" type="text" placeholder="nome_do_emote" />
+                <input id="emoteId" type="text" placeholder="id (opcional)" />
+              </div>
+              <div style="display:flex;gap:6px;margin-top:8px">
+                <button class="btn small" id="insertCustom">Inserir emote</button>
+                <button class="tool small" id="insertShortcode">Inserir shortcode :smile:</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+            <div class="hint">Dicas: selecione texto e clique em formatação para envolver. Atalho: Ctrl/Cmd + B/I</div>
+            <div class="controls">
+              <button class="btn" id="copyOutput">Copiar mensagem</button>
+              <button class="tool" id="clear">Limpar</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <label>Saída pronta (pronto para colar no Discord)</label>
+          <pre id="output" class="preview"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <label>Preview visual (o browser usa markdown para aproximar o Discord)</label>
+          <div id="preview" class="preview"></div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <label>Opções</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="tool" id="togglePreviewRaw">Mostrar raw</button>
+            <button class="tool" id="copyAsQuote">Copiar como bloco de citação</button>
+          </div>
+          <div class="hint" style="margin-top:8px">O preview usa um parser Markdown para simular a aparência; emojis renderizam como caracteres.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const emojis = [
+      '😀','😁','😂','🤣','😅','😊','😍','😘','😎','🤩','🤔','🤨','😢','😭','😡','👍','👎','🙏','👏','🔥','✨','🎉','🎊','💯','⚠️','✅','❌','🤖','❤️','💔','👀','😴',
+      '🐱','🐶','🐵','🦊','🐸','🦄','🐔','🐧','🐟','🦖','🦕','🐍','🐢','🐼','🐨','🦁','🐷','🐮','🐴','🐤',
+      '🚗','🚀','✈️','🚲','🛴','🚂','🚁','🚤','🛳️','🚜','🚕','🚑','🚒','🏎️',
+      '⚽','🏀','🏈','⚾','🎾','🏐','🎮','🎧','🎸','🥁','🎤','🎹','🎯','🏆','🥇','🥈','🥉',
+      '🔥','🌊','🌎','🌙','⭐','🌈','❄️','☀️','🌟','💫','☁️','🌪️','🌋','🌌'
+    ];
+
+    const emojiPanel = document.getElementById('emojiPanel');
+    const editor = document.getElementById('editor');
+    const output = document.getElementById('output');
+    const preview = document.getElementById('preview');
+
+    emojis.forEach(e => {
+      const b = document.createElement('div'); b.className='emoji'; b.textContent=e; b.title=e;
+      b.addEventListener('click', () => insertAtCursor(e));
+      emojiPanel.appendChild(b);
+    });
+
+    document.querySelectorAll('button.tool[data-action]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const action = b.getAttribute('data-action'); applyFormat(action);
+      });
+    });
+
+    document.getElementById('insertCustom').addEventListener('click', ()=>{
+      const name = document.getElementById('emoteName').value.trim();
+      const id = document.getElementById('emoteId').value.trim();
+      if(!name) return alert('Digite o nome do emote.');
+      const code = id ? `<:${name}:${id}>` : `<:${name}>`;
+      insertAtCursor(code);
+    });
+
+    document.getElementById('insertShortcode').addEventListener('click', ()=>{
+      const name = prompt('Digite shortcode (ex: pepeLaugh ou :heart:):');
+      if(!name) return;
+      const text = name.startsWith(':') ? name : `:${name}:`;
+      insertAtCursor(text);
+    });
+
+    document.getElementById('copyOutput').addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(editor.value);
+        showCopyFeedback('Copiado para área de transferência ✔️');
+      }catch(e){
+        alert('Não foi possível copiar automaticamente. Selecione o texto manualmente e copie.');
+      }
+    });
+
+    document.getElementById('clear').addEventListener('click', ()=>{editor.value=''; render();});
+    document.getElementById('togglePreviewRaw').addEventListener('click', ()=>{preview.classList.toggle('raw'); render();});
+    document.getElementById('copyAsQuote').addEventListener('click', async ()=>{
+      const quoted = editor.value.split('\n').map(l=>'> '+l).join('\n');
+      try{ await navigator.clipboard.writeText(quoted); showCopyFeedback('Citação copiada ✔️'); }catch(e){ alert('Falha ao copiar.'); }
+    });
+
+    function showCopyFeedback(msg){ output.textContent = msg; setTimeout(render,900); }
+
+    function applyFormat(action){
+      const selStart = editor.selectionStart, selEnd = editor.selectionEnd;
+      const text = editor.value;
+      const selected = text.slice(selStart, selEnd) || 'texto';
+      let replacement = selected;
+      switch(action){
+        case 'bold': replacement = `**${selected}**`; break;
+        case 'italic': replacement = `*${selected}*`; break;
+        case 'underline': replacement = `__${selected}__`; break;
+        case 'strike': replacement = `~~${selected}~~`; break;
+        case 'code-inline': replacement = `\`${selected}\``; break;
+        case 'code-block': replacement = '```\n'+selected+'\n```'; break;
+        case 'diff': replacement = '```diff\n+ '+selected+'\n- exemplo_removido\n```'; break;
+        case 'fix': replacement = '```fix\n'+selected+'\n```'; break;
+        case 'yaml': replacement = '```yaml\n'+selected+'\n```'; break;
+        case 'json': replacement = '```json\n'+selected+'\n```'; break;
+        case 'ini': replacement = '```ini\n'+selected+'\n```'; break;
+        case 'css': replacement = '```css\n'+selected+'\n```'; break;
+        case 'md': replacement = '```md\n'+selected+'\n```'; break;
+        case 'quote': replacement = '> '+selected.replace(/\n/g,'\n> '); break;
+        case 'ul': replacement = selected.split('\n').map(l=>l?'- '+l:l).join('\n'); break;
+        case 'ol': replacement = selected.split('\n').map((l,i)=>l? (i+1)+'. '+l:l).join('\n'); break;
+        case 'spoiler': replacement = `||${selected}||`; break;
+        case 'mention': replacement = `@${selected.replace(/\s+/g,'')}`; break;
+      }
+      const newText = text.slice(0,selStart) + replacement + text.slice(selEnd);
+      editor.value = newText;
+      const ns = selStart + replacement.length;
+      editor.focus(); editor.setSelectionRange(ns, ns);
+      render();
+    }
+
+    function insertAtCursor(textToInsert){
+      const s = editor.selectionStart, e = editor.selectionEnd;
+      const v = editor.value;
+      editor.value = v.slice(0,s)+textToInsert+v.slice(e);
+      const pos = s + textToInsert.length;
+      editor.focus(); editor.setSelectionRange(pos,pos);
+      render();
+    }
+
+    function render(){
+      const md = editor.value;
+      output.textContent = md;
+      if(window.marked){
+        preview.innerHTML = marked.parse(md);
+      } else {
+        preview.textContent = md;
+      }
+    }
+
+    editor.addEventListener('input', render);
+    editor.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='b'){ e.preventDefault(); applyFormat('bold'); }
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='i'){ e.preventDefault(); applyFormat('italic'); }
+    });
+
+    (function loadMarked(){
+      const s = document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/marked/marked.min.js'; s.onload=render; s.onerror=function(){}; document.head.appendChild(s);
+    })();
+
+    editor.value = '**Olá! Hari - Deverlopment** Escreva aqui e use os botões para formatar.\nUse emojis ou insira emotes custom.';
+    render();
+
+  </script>
+</body>
+</html>
